@@ -38,6 +38,8 @@
   .btn { flex: 1; padding: 10px; border: none; border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer; }
   .b1 { background: #2e2956; color: #fff; }
   .b2 { background: #25f4ee; color: #0b0914; }
+  .dbg { text-align: center; font-size: 11px; color: #94a3b8; min-height: 14px; }
+  .dbg b { color: #ffd166; }
   .over { position: absolute; inset: 0; background: rgba(11,9,20,.95); border-radius: 22px; display: none; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 24px; z-index: 10; }
   .over h2 { font-size: 28px; margin-bottom: 10px; }
   .over p { font-size: 15px; color: #cbd5e1; margin-bottom: 14px; }
@@ -73,6 +75,7 @@
     <button class="btn b1" onclick="showHint()">💡 Dica</button>
     <button class="btn b2" onclick="newRound()">🔄 Nova Palavra</button>
   </div>
+  <div id="dbg" class="dbg">Último presente: nenhum ainda</div>
   <div id="over" class="over">
     <h2 id="rt"></h2>
     <p id="rm"></p>
@@ -86,6 +89,10 @@ const WS_URL = "ws://localhost:21213/";   // WebSocket local do TikFinity
 const MAX_ERRS = 6;
 const NEXT_ROUND_SECS = 5;
 const DEFAULT_HINT = "Comente uma letra (A-Z) no chat para jogar!";
+
+// Presentes (nome em inglês, como o TikTok envia). Troque pelos que quiser.
+const GIFT_REVEAL = ["rose"];            // revela 1 letra por presente
+const GIFT_SKIP   = ["south coast", "southern coast", "sunset coast"];    // pula para a próxima palavra
 
 // [palavra, categoria, dica]
 const WORDS = [
@@ -192,6 +199,41 @@ function guessWord(raw, user) {
   end(true, `🎉 @${user} completou: ${cur[0]}`);
 }
 
+// Presente: revela uma letra aleatória ainda não descoberta
+function revealLetter(user) {
+  if (!active) return;
+  const pending = [...new Set([...target])].filter(c => !guessed.includes(c));
+  if (!pending.length) return;
+  const l = pending[Math.floor(Math.random() * pending.length)];
+  guessed.push(l);
+  addScore(user, 1);
+  $("feed").innerHTML = `🌹 <strong>@${esc(user)}</strong> revelou a letra <strong>${l}</strong>!`;
+  draw(l);
+  if (solved()) end(true, `🌹 @${user} revelou a última letra: ${cur[0]}`);
+}
+
+// Presente: pula a palavra atual
+function skipWord(user) {
+  if (!active) return;
+  const old = cur[0];
+  newRound();
+  $("feed").innerHTML = `⏭️ <strong>@${esc(user)}</strong> pulou a palavra (era ${esc(old)})`;
+}
+
+function handleGift(d) {
+  const name = String(d.giftName || d.gift_name || "").trim().toLowerCase();
+  if (!name) return;
+  // Presentes em sequência (combo) chegam várias vezes: só conta no fim do combo
+  if (d.giftType === 1 && d.repeatEnd === false) return;
+  const user = d.nickname || d.uniqueId || "Chat";
+  const known = GIFT_REVEAL.includes(name) || GIFT_SKIP.includes(name);
+  $("dbg").innerHTML = `Último presente: <b>${esc(d.giftName || d.gift_name)}</b> de @${esc(user)} ` +
+    (known ? "✅ reconhecido" : "⚠️ não configurado");
+  const qty = Math.min(Math.max(parseInt(d.repeatCount) || 1, 1), 10);
+  if (GIFT_REVEAL.includes(name)) for (let i = 0; i < qty; i++) revealLetter(user);
+  else if (GIFT_SKIP.includes(name)) skipWord(user);
+}
+
 function end(win, msg) {
   active = false;
   const rt = $("rt");
@@ -212,6 +254,8 @@ function end(win, msg) {
 document.addEventListener("keydown", e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (/^[a-zA-Z]$/.test(e.key)) play(e.key, "Teclado");
+  else if (e.key === "1") revealLetter("Teste");   // simula Rose
+  else if (e.key === "2") skipWord("Teste");       // simula pular
 });
 
 // ===== CHAT DA LIVE (TikFinity WebSocket) =====
@@ -237,6 +281,8 @@ function connect() {
       if (d.event === "chat" && d.data) {
         const c = d.data;
         handleChat(c.comment || c.message || c.text, c.nickname || c.uniqueId || "Chat");
+      } else if (d.event === "gift" && d.data) {
+        handleGift(d.data);
       }
     } catch (err) { /* ignora mensagens que não são JSON */ }
   };
