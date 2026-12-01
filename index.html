@@ -220,16 +220,26 @@ function skipWord(user) {
   $("feed").innerHTML = `⏭️ <strong>@${esc(user)}</strong> pulou a palavra (era ${esc(old)})`;
 }
 
+const streaks = {};
+
 function handleGift(d) {
   const name = String(d.giftName || d.gift_name || "").trim().toLowerCase();
-  if (!name) return;
-  // Presentes em sequência (combo) chegam várias vezes: só conta no fim do combo
-  if (d.giftType === 1 && d.repeatEnd === false) return;
+  if (!name) {
+    $("dbg").textContent = "Presente recebido sem nome. Campos: " + Object.keys(d).slice(0, 8).join(", ");
+    return;
+  }
   const user = d.nickname || d.uniqueId || (d.user && (d.user.nickname || d.user.uniqueId)) || "Chat";
   const known = GIFT_REVEAL.includes(name) || GIFT_SKIP.includes(name);
   $("dbg").innerHTML = `Último presente: <b>${esc(d.giftName || d.gift_name)}</b> de @${esc(user)} ` +
     (known ? "✅ reconhecido" : "⚠️ não configurado");
-  const qty = Math.min(Math.max(parseInt(d.repeatCount) || 1, 1), 10);
+  // Combo: o TikTok reenvia o mesmo presente com repeatCount crescente.
+  // Conta só o que é novo desde o último aviso (combo expira em 8s).
+  const key = user + "|" + name, now = Date.now();
+  const rc = Math.max(parseInt(d.repeatCount) || 1, 1);
+  const st = streaks[key];
+  const prev = st && now - st.t < 8000 ? st.n : 0;
+  const qty = Math.min(Math.max(rc - prev, 0), 10);
+  if (d.repeatEnd) delete streaks[key]; else streaks[key] = { n: rc, t: now };
   if (GIFT_REVEAL.includes(name)) for (let i = 0; i < qty; i++) revealLetter(user);
   else if (GIFT_SKIP.includes(name)) skipWord(user);
 }
