@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FORCA LIVE</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  html, body { height: 100%; }
+  body { background: #0b0914; color: #fff; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+  .box { width: 420px; height: 750px; max-height: 100vh; background: #141226; border: 2px solid #2e2956; border-radius: 24px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; position: relative; }
+  .top { display: flex; justify-content: space-between; align-items: center; }
+  .live { background: #fe2c55; font-weight: 800; font-size: 12px; padding: 4px 10px; border-radius: 6px; }
+  .ws { font-size: 12px; padding: 4px 10px; border-radius: 20px; background: #2a2640; color: #ff6b81; font-weight: 700; }
+  .ws.ok { background: rgba(37,244,238,.15); color: #25f4ee; border: 1px solid #25f4ee; }
+  .title { text-align: center; }
+  .title h1 { font-size: 28px; font-weight: 900; color: #25f4ee; }
+  .cat { display: inline-block; margin-top: 6px; background: #28234a; color: #a99ef7; font-size: 13px; font-weight: 700; padding: 5px 14px; border-radius: 20px; }
+  .gallows { display: flex; justify-content: center; align-items: center; height: 160px; background: #0b0914; border-radius: 16px; border: 1px solid #262144; position: relative; flex-shrink: 0; }
+  .err { position: absolute; top: 10px; right: 12px; font-size: 13px; font-weight: 700; color: #ff6b81; }
+  svg { width: 135px; height: 145px; }
+  .g { stroke: #6c639c; stroke-width: 4; stroke-linecap: round; fill: none; }
+  .b { stroke: #fe2c55; stroke-width: 4; stroke-linecap: round; fill: none; display: none; }
+  .word { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; min-height: 46px; }
+  .slot { width: 30px; height: 44px; border-bottom: 3px solid #25f4ee; display: flex; justify-content: center; align-items: center; font-size: 24px; font-weight: 800; }
+  .slot.pop { animation: pop .3s ease; }
+  @keyframes pop { 50% { transform: scale(1.3); color: #25f4ee; } }
+  .hint { text-align: center; font-size: 12px; color: #ffd166; min-height: 16px; }
+  .feed { text-align: center; background: rgba(37,244,238,.08); border: 1px solid rgba(37,244,238,.2); padding: 8px; border-radius: 12px; font-size: 13px; min-height: 38px; display: flex; align-items: center; justify-content: center; }
+  .feed strong { color: #25f4ee; margin: 0 4px; }
+  .rank { display: flex; justify-content: space-around; font-size: 12px; color: #a99ef7; min-height: 18px; }
+  .rank b { color: #ffd166; }
+  .kb { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; }
+  .key { background: #231e3d; border: 1px solid #383161; color: #fff; font-weight: 700; font-size: 13px; padding: 9px 0; border-radius: 8px; cursor: pointer; }
+  .key.hit { background: #10b981; border-color: #059669; }
+  .key.miss { background: #3f1d2b; color: #7c5866; opacity: .5; }
+  .btns { display: flex; gap: 8px; }
+  .btn { flex: 1; padding: 10px; border: none; border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer; }
+  .b1 { background: #2e2956; color: #fff; }
+  .b2 { background: #25f4ee; color: #0b0914; }
+  .over { position: absolute; inset: 0; background: rgba(11,9,20,.95); border-radius: 22px; display: none; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 24px; z-index: 10; }
+  .over h2 { font-size: 28px; margin-bottom: 10px; }
+  .over p { font-size: 15px; color: #cbd5e1; margin-bottom: 14px; }
+  .over .cd { font-size: 13px; color: #94a3b8; }
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="top">
+    <span class="live">● AO VIVO</span>
+    <span id="ws" class="ws">TikFinity: Desconectado</span>
+  </div>
+  <div class="title">
+    <h1>FORCA LIVE</h1>
+    <div id="cat" class="cat">CATEGORIA</div>
+  </div>
+  <div class="gallows">
+    <div class="err">ERROS: <span id="ec">0</span>/6</div>
+    <svg viewBox="0 0 140 150">
+      <line x1="20" y1="140" x2="100" y2="140" class="g"/><line x1="40" y1="140" x2="40" y2="15" class="g"/>
+      <line x1="40" y1="15" x2="95" y2="15" class="g"/><line x1="95" y1="15" x2="95" y2="32" class="g"/>
+      <circle cx="95" cy="45" r="13" class="b" id="p0"/><line x1="95" y1="58" x2="95" y2="95" class="b" id="p1"/>
+      <line x1="95" y1="68" x2="75" y2="85" class="b" id="p2"/><line x1="95" y1="68" x2="115" y2="85" class="b" id="p3"/>
+      <line x1="95" y1="95" x2="78" y2="122" class="b" id="p4"/><line x1="95" y1="95" x2="112" y2="122" class="b" id="p5"/>
+    </svg>
+  </div>
+  <div id="word" class="word"></div>
+  <div id="hint" class="hint"></div>
+  <div id="feed" class="feed">Aguardando jogada do chat...</div>
+  <div id="rank" class="rank"></div>
+  <div id="kb" class="kb"></div>
+  <div class="btns">
+    <button class="btn b1" onclick="showHint()">💡 Dica</button>
+    <button class="btn b2" onclick="newRound()">🔄 Nova Palavra</button>
+  </div>
+  <div id="over" class="over">
+    <h2 id="rt"></h2>
+    <p id="rm"></p>
+    <div id="cd" class="cd"></div>
+  </div>
+</div>
+
+<script>
+// ===== CONFIG =====
+const WS_URL = "ws://localhost:21213/";   // WebSocket local do TikFinity
+const MAX_ERRS = 6;
+const NEXT_ROUND_SECS = 5;
+const DEFAULT_HINT = "Comente uma letra (A-Z) no chat para jogar!";
+
+// [palavra, categoria, dica]
+const WORDS = [
+  ["ABACAXI","FRUTA","Tem coroa mas não é rei"],["ELEFANTE","ANIMAL","Maior mamífero terrestre"],
+  ["COMPUTADOR","TECNOLOGIA","Usado para fazer lives"],["BRASIL","PAÍS","Maior país da América do Sul"],
+  ["FUTEBOL","ESPORTE","Esporte com 11 jogadores"],["CHOCOLATE","COMIDA","Doce feito de cacau"],
+  ["ASTRONAUTA","PROFISSÃO","Viaja para o espaço"],["VIOLÃO","INSTRUMENTO","Tem 6 cordas"],
+  ["GIRASSOL","PLANTA","Flor amarela que segue o sol"],["DIAMANTE","OBJETO","Pedra preciosa valiosa"],
+  ["TARTARUGA","ANIMAL","Carrega a casa nas costas"],["PIZZA","COMIDA","Massa redonda de forno"],
+  ["INTERNET","TECNOLOGIA","Conecta o mundo todo"],["GUITARRA","INSTRUMENTO","Usada no rock"],
+  ["CANGURU","ANIMAL","Tem bolsa na barriga"],["MORANGO","FRUTA","Vermelha com sementinhas"],
+  ["FOGUETE","TRANSPORTE","Vai para o espaço"],["OCEANO","NATUREZA","Imensa água salgada"],
+  ["RELÂMPAGO","CLIMA","Clarão na tempestade"],["PINGUIM","ANIMAL","Ave que vive no gelo"],
+  ["HELICÓPTERO","TRANSPORTE","Voa com hélices"],["MELANCIA","FRUTA","Verde fora e vermelha dentro"],
+  ["UNIVERSO","ESPAÇO","Onde ficam as estrelas"],["MICROFONE","OBJETO","Capta a voz na live"],
+  ["CROCODILO","ANIMAL","Réptil grande dos rios"],["BICICLETA","TRANSPORTE","Tem duas rodas e pedal"],
+  ["HAMBÚRGUER","COMIDA","Sanduíche clássico"],["TUBARÃO","ANIMAL","Predador dos mares"],
+  ["TECLADO","TECNOLOGIA","Usado para digitar"],["ESMERALDA","OBJETO","Pedra preciosa verde"]
+];
+
+// ===== ESTADO =====
+let cur, target, guessed, errs, active, timer, deck = [], scores = {};
+const $ = id => document.getElementById(id);
+const norm = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+
+function nextWord() {
+  if (!deck.length) deck = WORDS.map((_, i) => i).sort(() => Math.random() - 0.5);
+  return WORDS[deck.pop()];
+}
+
+function newRound() {
+  clearInterval(timer);
+  $("over").style.display = "none";
+  cur = nextWord();
+  target = norm(cur[0]);               // palavra sem acento, usada nas comparações
+  guessed = []; errs = 0; active = true;
+  $("cat").textContent = "CATEGORIA: " + cur[1];
+  $("ec").textContent = "0";
+  $("hint").textContent = DEFAULT_HINT;
+  $("feed").textContent = "Aguardando jogada do chat...";
+  for (let i = 0; i < MAX_ERRS; i++) $("p" + i).style.display = "none";
+  draw();
+}
+
+function draw(newLetter) {
+  const wb = $("word"); wb.innerHTML = "";
+  [...cur[0]].forEach(ch => {
+    const base = norm(ch);
+    const d = document.createElement("div"); d.className = "slot";
+    if (guessed.includes(base)) {
+      d.textContent = ch;               // mostra com acento
+      if (base === newLetter) d.classList.add("pop");
+    }
+    wb.appendChild(d);
+  });
+  const kb = $("kb"); kb.innerHTML = "";
+  for (const l of "ABCDEFGHIJKLMNOPQRSTUVWXYZ") {
+    const b = document.createElement("button"); b.className = "key"; b.textContent = l;
+    if (guessed.includes(l)) b.classList.add(target.includes(l) ? "hit" : "miss");
+    b.onclick = () => play(l, "Host");
+    kb.appendChild(b);
+  }
+}
+
+function showHint() { if (cur) $("hint").textContent = "💡 DICA: " + cur[2]; }
+
+function addScore(user, pts) {
+  scores[user] = (scores[user] || 0) + pts;
+  const top = Object.entries(scores).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  $("rank").innerHTML = top.map(([u, p], i) => `${["🥇","🥈","🥉"][i]} ${esc(u)} <b>${p}</b>`).join("<span>|</span>");
+}
+
+function solved() { return [...target].every(c => guessed.includes(c)); }
+
+function play(raw, user) {
+  if (!active) return;
+  const l = norm(raw);
+  if (!/^[A-Z]$/.test(l) || guessed.includes(l)) return;
+  guessed.push(l);
+  const hit = target.includes(l);
+  const u = esc(user);
+  $("feed").innerHTML = `<strong>@${u}</strong> chutou <strong>${l}</strong> (${hit ? "✅ Acertou" : "❌ Errou"})`;
+  if (hit) {
+    const n = [...target].filter(c => c === l).length;
+    addScore(user, n);
+  } else {
+    $("p" + errs).style.display = "block";
+    errs++;
+    $("ec").textContent = errs;
+  }
+  draw(hit ? l : null);
+  if (solved()) { addScore(user, 5); end(true, `🎉 @${user} completou: ${cur[0]}`); }
+  else if (errs >= MAX_ERRS) end(false, `💀 Fim! A palavra era: ${cur[0]}`);
+}
+
+// Chute da palavra inteira (só vale se acertar; erro é ignorado)
+function guessWord(raw, user) {
+  if (!active || norm(raw).replace(/\s+/g, "") !== target) return;
+  [...target].forEach(c => { if (!guessed.includes(c)) guessed.push(c); });
+  addScore(user, 10);
+  draw();
+  $("feed").innerHTML = `<strong>@${esc(user)}</strong> acertou a palavra inteira! 🔥`;
+  end(true, `🎉 @${user} completou: ${cur[0]}`);
+}
+
+function end(win, msg) {
+  active = false;
+  const rt = $("rt");
+  rt.textContent = win ? "PALAVRA DESCOBERTA!" : "ENFORCADO!";
+  rt.style.color = win ? "#25f4ee" : "#fe2c55";
+  $("rm").textContent = msg;
+  $("over").style.display = "flex";
+  let s = NEXT_ROUND_SECS;
+  $("cd").textContent = `Nova palavra em ${s}s...`;
+  clearInterval(timer);
+  timer = setInterval(() => {
+    s--;
+    if (s <= 0) newRound(); else $("cd").textContent = `Nova palavra em ${s}s...`;
+  }, 1000);
+}
+
+// ===== TECLADO (teste local) =====
+document.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^[a-zA-Z]$/.test(e.key)) play(e.key, "Teclado");
+});
+
+// ===== CHAT DA LIVE (TikFinity WebSocket) =====
+function handleChat(comment, user) {
+  const text = String(comment || "").trim();
+  if (!text) return;
+  const m = text.match(/^[!#]?\s*([a-zA-ZçÇ])$/);   // "a", "A", "!a", "ç"
+  if (m) return play(m[1], user);
+  if (text.length > 1 && text.length <= 20) guessWord(text.replace(/^!/, ""), user);
+}
+
+function connect() {
+  const el = $("ws");
+  let ws;
+  try { ws = new WebSocket(WS_URL); } catch { return setTimeout(connect, 3000); }
+
+  ws.onopen = () => { el.textContent = "TikFinity: Conectado"; el.classList.add("ok"); };
+
+  ws.onmessage = e => {
+    try {
+      let d = JSON.parse(e.data);
+      if (typeof d.data === "string") { try { d.data = JSON.parse(d.data); } catch {} }
+      if (d.event === "chat" && d.data) {
+        const c = d.data;
+        handleChat(c.comment || c.message || c.text, c.nickname || c.uniqueId || "Chat");
+      }
+    } catch (err) { /* ignora mensagens que não são JSON */ }
+  };
+
+  let retried = false;
+  const retry = () => {
+    if (retried) return; retried = true;
+    el.textContent = "TikFinity: Reconectando...";
+    el.classList.remove("ok");
+    setTimeout(connect, 3000);
+  };
+  ws.onclose = retry;
+  ws.onerror = () => { try { ws.close(); } catch {} retry(); };
+}
+
+newRound();
+connect();
+</script>
+</body>
+</html>
